@@ -1,21 +1,17 @@
-// Calm colours, used by every screen
-
+// Calm dark colours, used by every screen.
 export const COLORS = {
-    background: '#f4f1ea',
-    card: '#ffffff',
-    text: '#2f3e46',
-    muted: '#66757c',
-    accent: '#6b9080',
-    accentLight: '#e3efe9',
-    line: '#d9d4c7',
-
-    // spoon colours: fill + border
-
-    green: '#B7DEC4',
-    greenDark: '#3F7D58',
-    yellow: '#F8E39B',
-    yellowDark: '#B08A12',
-    red: '#F4B0AA',
-    redDark: '#B23B33',
-
+  background: '#262624',
+  card: '#30302E',
+  text: '#ECEBE6',
+  muted: '#A9A69C',
+  accent: '#8FB9A8',
+  accentLight: '#34453E',
+  line: '#66645D',
+  // spoon colours: a dark fill + a bright border, so it never relies on colour alone
+  green: '#2E4A3A',
+  greenDark: '#7BC796',
+  yellow: '#4D4423',
+  yellowDark: '#E3C65A',
+  red: '#573230',
+  redDark: '#F08A82',
 };
