@@ -1,28 +1,48 @@
-import { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-
-import { TASKS, DAILY_SPOONS } from './data/tasks.js';
-import { COLORS } from './theme.js';
-import { loadAll, saveAll } from './storage.js';
-import { makeDemoData } from './logic/demoData.js';
+import { useEffect, useState } from "react";
 import {
-  dateText, findEntry, getMood, moodEmoji,
-  addTask, removeTask, markDone, setMood,
-  spoonsUsed, spoonStatus, predictTask, forecastDay, recentDays,
-} from './logic/spoons.js';
-import MoodPicker from './components/MoodPicker.js';
-import TaskRow from './components/TaskRow.js';
+  View,
+  Text,
+  Pressable,
+  ScrollView,
+  Modal,
+  StyleSheet,
+} from "react-native";
+import { StatusBar } from "expo-status-bar";
+
+import { TASKS, DAILY_SPOONS } from "./data/tasks.js";
+import { COLORS } from "./theme.js";
+import { loadAll, saveAll } from "./storage.js";
+import { makeDemoData } from "./logic/demoData.js";
+import { prettyDate, greeting } from "./logic/greeting.js";
+import {
+  dateText,
+  findEntry,
+  getMood,
+  moodEmoji,
+  addTask,
+  removeTask,
+  markDone,
+  setMood,
+  spoonsUsed,
+  spoonStatus,
+  predictTask,
+  forecastDay,
+  recentDays,
+} from "./logic/spoons.js";
+import SpoonRing from "./components/SpoonRing.js";
+import TaskRow from "./components/TaskRow.js";
+import CheckIn from "./components/CheckIn.js";
 
 export default function App() {
-  // All the data of the app lives here.
-  const [entries, setEntries] = useState([]); // every task you planned or finished
-  const [moods, setMoods] = useState([]); // every mood you picked
-  const [loaded, setLoaded] = useState(false); // false until the saved data has been read
-  const [asking, setAsking] = useState(null); // id of the task we ask "how many spoons?" about
-  const [sure, setSure] = useState(''); // which data button waits for a second tap
+  const [entries, setEntries] = useState([]);
+  const [moods, setMoods] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [asking, setAsking] = useState(null);
+  const [sure, setSure] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [openCheckIn, setOpenCheckIn] = useState("");
+  const [more, setMore] = useState(false);
 
-  // 1. Load once, when the app starts.
   useEffect(() => {
     async function load() {
       const saved = await loadAll();
@@ -33,8 +53,6 @@ export default function App() {
     load();
   }, []);
 
-  // 2. Save every time entries or moods change (but not before loading has finished,
-  //    or we would save the empty lists over your real data).
   useEffect(() => {
     if (loaded) {
       saveAll({ entries: entries, moods: moods });
@@ -47,17 +65,19 @@ export default function App() {
   const left = DAILY_SPOONS - used;
   const status = spoonStatus(left);
 
-
   const total = forecastDay(entries, today);
   const forecastStatus = spoonStatus(DAILY_SPOONS - total);
 
   const listed = [];
   const others = [];
+  let doneCount = 0;
   for (const task of TASKS) {
-    if (findEntry(entries, today, task.id) === null) {
+    const entry = findEntry(entries, today, task.id);
+    if (entry === null) {
       others.push(task);
     } else {
       listed.push(task);
+      if (entry.spoons !== null) doneCount = doneCount + 1;
     }
   }
 
@@ -66,7 +86,7 @@ export default function App() {
   function tapTwice(which, action) {
     if (sure === which) {
       action();
-      setSure('');
+      setSure("");
     } else {
       setSure(which);
     }
@@ -81,43 +101,129 @@ export default function App() {
     setMoods([]);
   }
 
+  function closeMore() {
+    setMore(false);
+    setSure("");
+  }
+
   if (!loaded) return null;
 
   return (
     <View style={styles.app}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.page}>
-        <Text style={styles.title}>Spoon Tracker</Text>
-        <Text style={styles.hint}>{today}</Text>
+        <View style={styles.topRow}>
+          <View style={styles.brand}>
+            <View style={styles.logo}>
+              <Text style={styles.logoEmoji}>🥄</Text>
+            </View>
+            <Text style={styles.appName}>
+              Spoon <Text style={styles.appNameAccent}>Tracker</Text>
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => setAdding(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Add a task"
+            style={styles.plusButton}
+          >
+            <Text style={styles.plusText}>+</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.date}>{prettyDate()}</Text>
+        <Text style={styles.greeting}>{greeting()}</Text>
 
-        <Text style={styles.heading}>How are you feeling this morning?</Text>
-        <MoodPicker
+        <CheckIn
+          title="☀️ Morning check-in"
+          hint="How are you feeling?"
           when="Morning"
-          value={getMood(moods, today, 'morning')}
+          value={getMood(moods, today, "morning")}
+          open={openCheckIn === "morning"}
+          onToggle={() =>
+            setOpenCheckIn(openCheckIn === "morning" ? "" : "morning")
+          }
           onPick={(v) => {
-            setMoods(setMood(moods, today, 'morning', v));
+            setMoods(setMood(moods, today, "morning", v));
+            setOpenCheckIn("");
           }}
         />
 
-        <View style={[styles.counter, { backgroundColor: status.bg, borderColor: status.border }]}>
-          <Text style={styles.counterNumber}>{left}</Text>
-          <Text style={styles.counterLabel}>spoons left · {status.label}</Text>
-          <Text style={styles.small}>
-            Used {used} of {DAILY_SPOONS}
-            {left < 0 ? ' (' + -left + ' over)' : ''}
-          </Text>
+        <View style={styles.panel}>
+          <View style={styles.counterRow}>
+            <SpoonRing left={left} total={DAILY_SPOONS} color={status.border} />
+            <View style={styles.tiles}>
+              <View style={styles.tile}>
+                <View style={styles.tileIcon}>
+                  <Text style={styles.tileEmoji}>✅</Text>
+                </View>
+                <View style={styles.tileText}>
+                  <Text style={styles.tileValue}>
+                    {doneCount} / {listed.length}
+                  </Text>
+                  <Text style={styles.tileLabel}>tasks done</Text>
+                </View>
+              </View>
+              <View style={styles.tile}>
+                <View style={styles.tileIcon}>
+                  <Text style={styles.tileEmoji}>⚡</Text>
+                </View>
+                <View style={styles.tileText}>
+                  <Text style={styles.tileValue}>
+                    Used {used} of {DAILY_SPOONS}
+                    {left < 0 ? " (" + -left + " over)" : ""}
+                  </Text>
+                  <Text style={styles.tileLabel}>spoons so far</Text>
+                </View>
+              </View>
+            </View>
+          </View>
+          <View
+            style={[
+              styles.statusPill,
+              { backgroundColor: status.bg, borderColor: status.border },
+            ]}
+          >
+            <Text style={styles.statusText}>spoons left · {status.label}</Text>
+          </View>
         </View>
 
-        <Text style={styles.heading}>Today's list</Text>
-        {listed.length === 0 && <Text style={styles.hint}>Nothing yet. Tap the tasks you want to do below.</Text>}
+        <View style={styles.sectionRow}>
+          <Text style={styles.sectionTitle}>Today's list</Text>
+          <Text style={styles.sectionCount}>
+            {listed.length} {listed.length === 1 ? "task" : "tasks"}
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => setAdding(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Add a task to today's list"
+          style={styles.addButton}
+        >
+          <Text style={styles.addButtonText}>+ Add a task</Text>
+        </Pressable>
+        {listed.length === 0 && (
+          <Text style={styles.hint}>
+            Nothing yet. Tap "Add a task" to plan your day.
+          </Text>
+        )}
         {listed.length > 0 && (
-          <View style={[styles.forecast, { backgroundColor: forecastStatus.bg, borderColor: forecastStatus.border }]}>
+          <View
+            style={[
+              styles.forecast,
+              {
+                backgroundColor: forecastStatus.bg,
+                borderColor: forecastStatus.border,
+              },
+            ]}
+          >
             <Text style={styles.forecastText}>
-              Expected by tonight: about {total} spoons used (you have {DAILY_SPOONS})
+              Expected by tonight: about {total} spoons used (you have{" "}
+              {DAILY_SPOONS})
             </Text>
             {total > DAILY_SPOONS && (
               <Text style={styles.small}>
-                That is {total - DAILY_SPOONS} more than you have. Maybe leave a task for another day, to protect your mood and avoid burnout.
+                That is {total - DAILY_SPOONS} more than you have. Maybe leave a
+                task for another day, to protect your mood and avoid burnout.
               </Text>
             )}
           </View>
@@ -137,53 +243,158 @@ export default function App() {
               setEntries(markDone(entries, today, task.id, n));
               setAsking(null);
             }}
-            onRemove={() => 
-              setEntries(removeTask(entries, today, task.id))
-            }
+            onRemove={() => setEntries(removeTask(entries, today, task.id))}
           />
         ))}
 
-        <Text style={styles.heading}>Add a task</Text>
-        {others.map((task) => (
-          <TaskRow
-            key={task.id}
-            task={task}
-            prediction={predictTask(task.id, entries)}
-            entry={null}
-            asking={false}
-            onAdd={() => 
-              setEntries(addTask(entries, today, task.id))
-            }
-          />
-        ))}
-
-        <Text style={styles.heading}>How are you feeling this evening?</Text>
-        <MoodPicker
+        <CheckIn
+          title="🌙 Evening check-in"
+          hint="How did the day feel?"
           when="Evening"
-          value={getMood(moods, today, 'evening')}
+          value={getMood(moods, today, "evening")}
+          open={openCheckIn === "evening"}
+          onToggle={() =>
+            setOpenCheckIn(openCheckIn === "evening" ? "" : "evening")
+          }
           onPick={(v) => {
-            setMoods(setMood(moods, today, 'evening', v));
+            setMoods(setMood(moods, today, "evening", v));
+            setOpenCheckIn("");
           }}
         />
-
-        <Text style={styles.heading}>Recent days</Text>
-        {days.length === 0 && <Text style={styles.hint}>Nothing yet. Your last 7 days will show up here.</Text>}
-        {days.map((d) => (
-          <Text key={d.date} style={styles.day}>
-            {d.date}: {d.used} spoons used · morning {moodEmoji(d.morning)} · evening {moodEmoji(d.evening)}
-          </Text>
-        ))}
-
-        <Text style={styles.heading}>Data</Text>
-        <Text style={styles.hint}>Everything is stored only on this phone. Nothing is sent anywhere.</Text>
-        <Pressable onPress={() => tapTwice('demo', loadDemo)} accessibilityRole="button" style={styles.button}>
-          <Text style={styles.buttonText}>{sure === 'demo' ? 'Tap again to replace everything with demo data' : 'Load demo data'}</Text>
+        <Pressable
+          onPress={() => setMore(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Recent days and data"
+          style={styles.moreButton}
+        >
+          <Text style={styles.moreText}>Recent days and data</Text>
+          <Text style={styles.moreArrow}>›</Text>
         </Pressable>
-        <Pressable onPress={() => tapTwice('delete', deleteAll)} accessibilityRole="button" style={styles.button}>
-          <Text style={styles.buttonText}>{sure === 'delete' ? 'Tap again to delete everything' : 'Delete all data'}</Text>
-        </Pressable>
-        <Text style={styles.hint}>Spoon Tracker is a planning aid, not medical advice.</Text>
+        <Text style={styles.footer}>
+          Spoon Tracker is a planning aid, not medical advice.
+        </Text>
       </ScrollView>
+
+      <Modal
+        visible={adding}
+        animationType="slide"
+        onRequestClose={() => setAdding(false)}
+      >
+        <View style={styles.app}>
+          <View style={styles.popupTop}>
+            <Text style={styles.title}>Add a task</Text>
+            <Pressable
+              onPress={() => setAdding(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Done adding"
+              style={styles.doneButton}
+            >
+              <Text style={styles.doneText}>Done</Text>
+            </Pressable>
+          </View>
+          <View
+            style={[
+              styles.forecast,
+              styles.popupForecast,
+              {
+                backgroundColor: forecastStatus.bg,
+                borderColor: forecastStatus.border,
+              },
+            ]}
+          >
+            <Text style={styles.forecastText}>
+              Expected by tonight: about {total} of {DAILY_SPOONS} spoons
+            </Text>
+            {total > DAILY_SPOONS && (
+              <Text style={styles.small}>
+                That is {total - DAILY_SPOONS} more than you have.
+              </Text>
+            )}
+          </View>
+          <ScrollView contentContainerStyle={styles.popupList}>
+            {others.length === 0 && (
+              <Text style={styles.hint}>
+                Every task is already on today's list.
+              </Text>
+            )}
+            {others.map((task) => (
+              <TaskRow
+                key={task.id}
+                task={task}
+                prediction={predictTask(task.id, entries)}
+                entry={null}
+                asking={false}
+                onAdd={() => setEntries(addTask(entries, today, task.id))}
+              />
+            ))}
+          </ScrollView>
+        </View>
+      </Modal>
+
+      <Modal visible={more} animationType="slide" onRequestClose={closeMore}>
+        <View style={styles.app}>
+          <View style={styles.popupTop}>
+            <Text style={styles.title}>More</Text>
+            <Pressable
+              onPress={closeMore}
+              accessibilityRole="button"
+              accessibilityLabel="Done with more"
+              style={styles.doneButton}
+            >
+              <Text style={styles.doneText}>Done</Text>
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.popupList}>
+            <Text style={styles.sectionTitle}>Recent days</Text>
+            <View style={styles.panel}>
+              {days.length === 0 && (
+                <Text style={styles.panelHint}>
+                  Nothing yet. Your last 7 days will show up here.
+                </Text>
+              )}
+              {days.map((d) => (
+                <View key={d.date} style={styles.dayRow}>
+                  <Text style={styles.dayDate}>{d.date}</Text>
+                  <Text style={styles.dayUsed}>{d.used} spoons used</Text>
+                  <Text style={styles.dayMoods}>
+                    {moodEmoji(d.morning)} → {moodEmoji(d.evening)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            <Text style={styles.sectionTitle}>Data</Text>
+            <View style={styles.panel}>
+              <Text style={styles.panelHint}>
+                Everything is stored only on this phone. Nothing is sent
+                anywhere.
+              </Text>
+              <Pressable
+                onPress={() => tapTwice("demo", loadDemo)}
+                accessibilityRole="button"
+                style={styles.button}
+              >
+                <Text style={styles.buttonText}>
+                  {sure === "demo"
+                    ? "Tap again to replace everything with demo data"
+                    : "Load demo data"}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => tapTwice("delete", deleteAll)}
+                accessibilityRole="button"
+                style={styles.button}
+              >
+                <Text style={styles.dangerText}>
+                  {sure === "delete"
+                    ? "Tap again to delete everything"
+                    : "Delete all data"}
+                </Text>
+              </Pressable>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -191,16 +402,178 @@ export default function App() {
 const styles = StyleSheet.create({
   app: { flex: 1, backgroundColor: COLORS.background },
   page: { padding: 20, paddingTop: 56, paddingBottom: 40 },
-  title: { fontSize: 26, fontWeight: '700', color: COLORS.text },
-  heading: { fontSize: 17, fontWeight: '600', color: COLORS.text, marginTop: 20, marginBottom: 10 },
-  hint: { fontSize: 13, color: COLORS.muted, marginTop: 2 },
+  title: { fontSize: 26, fontWeight: "700", color: COLORS.text },
+  hint: { fontSize: 13, color: COLORS.muted, marginTop: 2, marginBottom: 10 },
   small: { fontSize: 13, color: COLORS.text, marginTop: 6 },
-  counter: { marginTop: 20, padding: 18, borderRadius: 16, borderWidth: 2, alignItems: 'center' },
-  counterNumber: { fontSize: 56, fontWeight: '700', color: COLORS.text },
-  counterLabel: { fontSize: 16, fontWeight: '600', color: COLORS.text },
-  forecast: { padding: 12, borderRadius: 12, borderWidth: 2, marginBottom: 10 },
-  forecastText: { fontSize: 15, fontWeight: '600', color: COLORS.text },
-  day: { fontSize: 15, color: COLORS.text, marginBottom: 6 },
-  button: { padding: 14, marginTop: 10, borderRadius: 10, borderWidth: 2, borderColor: COLORS.line, backgroundColor: COLORS.card },
-  buttonText: { fontSize: 14, fontWeight: '600', color: COLORS.text },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  brand: { flexDirection: "row", alignItems: "center" },
+  logo: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: COLORS.accent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoEmoji: { fontSize: 20 },
+  appName: {
+    fontSize: 20,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    color: COLORS.text,
+    marginLeft: 10,
+  },
+  appNameAccent: { color: COLORS.accent },
+  plusButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: COLORS.panel,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  plusText: { fontSize: 26, color: COLORS.accent },
+  date: { fontSize: 14, color: COLORS.muted, marginTop: 22 },
+  greeting: {
+    fontSize: 30,
+    fontWeight: "800",
+    color: COLORS.text,
+    marginTop: 2,
+    marginBottom: 18,
+  },
+  panel: {
+    backgroundColor: COLORS.panel,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    padding: 16,
+    marginBottom: 14,
+  },
+  panelTitle: { fontSize: 17, fontWeight: "700", color: COLORS.text },
+  panelHint: {
+    fontSize: 13,
+    color: COLORS.muted,
+    marginTop: 2,
+    marginBottom: 12,
+  },
+  sectionRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    marginTop: 8,
+    marginBottom: 10,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: COLORS.text,
+    marginTop: 8,
+    marginBottom: 10,
+  },
+  sectionCount: { fontSize: 13, color: COLORS.muted },
+  counterRow: { flexDirection: "row", alignItems: "center" },
+  tiles: { flex: 1, marginLeft: 16 },
+  tile: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.card,
+    borderRadius: 16,
+    padding: 10,
+    marginBottom: 8,
+  },
+  tileIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.panel,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 10,
+  },
+  tileEmoji: { fontSize: 16 },
+  tileText: { flex: 1 },
+  tileValue: { fontSize: 15, fontWeight: "700", color: COLORS.text },
+  tileLabel: { fontSize: 12, color: COLORS.muted },
+  statusPill: {
+    marginTop: 6,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 2,
+    alignItems: "center",
+  },
+  statusText: { fontSize: 15, fontWeight: "700", color: COLORS.text },
+  forecast: { padding: 12, borderRadius: 16, borderWidth: 2, marginBottom: 10 },
+  forecastText: { fontSize: 15, fontWeight: "600", color: COLORS.text },
+  addButton: {
+    padding: 14,
+    marginBottom: 10,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderStyle: COLORS.line,
+    borderColor: COLORS.accent,
+    alignItems: "center",
+  },
+  addButtonText: { fontSize: 16, fontWeight: "600", color: COLORS.accent },
+  dayRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.line,
+  },
+  dayDate: { flex: 1, fontSize: 13, color: COLORS.muted },
+  dayUsed: { flex: 1, fontSize: 14, fontWeight: "600", color: COLORS.text },
+  dayMoods: { fontSize: 16 },
+  button: {
+    padding: 14,
+    marginTop: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    backgroundColor: COLORS.card,
+  },
+  buttonText: { fontSize: 14, fontWeight: "600", color: COLORS.text },
+  dangerText: { fontSize: 14, fontWeight: "600", color: COLORS.redDark },
+  moreButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: 16,
+    marginBottom: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    backgroundColor: COLORS.panel,
+  },
+  moreText: { fontSize: 16, fontWeight: "600", color: COLORS.text },
+  moreArrow: { fontSize: 22, color: COLORS.muted },
+  footer: {
+    fontSize: 12,
+    color: COLORS.muted,
+    textAlign: "center",
+    marginTop: 12,
+  },
+  popupTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 56,
+    paddingBottom: 10,
+  },
+  popupForecast: { marginHorizontal: 20 },
+  popupList: { paddingHorizontal: 20, paddingBottom: 40 },
+  doneButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    backgroundColor: COLORS.accent,
+  },
+  doneText: { fontSize: 15, fontWeight: "700", color: COLORS.background },
 });
