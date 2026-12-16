@@ -1,7 +1,4 @@
 // Made-up history for the hand-in, so the app has something to learn from.
-// Each line is one day: how many days ago, your two moods, and the finished tasks as [taskId, spoons].
-// Task ids are in data/tasks.js (11 = Go to school/work, 14 = Phone call, ...).
-// Try it: add a day of your own at the end of the list.
 import { dateText } from './spoons.js';
 
 const DEMO_DAYS = [
