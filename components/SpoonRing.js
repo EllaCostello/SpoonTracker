@@ -7,10 +7,10 @@ const SIZE = 132;
 const STROKE = 12;
 const MIDDLE = SIZE / 2;
 const RADIUS = (SIZE - STROKE) / 2;
-const AROUND = 2 * Math.PI * RADIUS; // the distance all the way around the ring
+const AROUND = 2 * Math.PI * RADIUS;
 
 export default function SpoonRing({ left, total, color }) {
-  
+
   let share = left / total;
   if (share < 0) share = 0;
   if (share > 1) share = 1;

@@ -3,8 +3,6 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { MOODS } from '../data/tasks.js';
 import { COLORS } from '../theme.js';
 
-// Five moods in a dark tray, like a segmented control. value is the mood picked so far,
-// onPick is called with the new one.
 export default function MoodPicker({ when, value, onPick }) {
   return (
     <View style={styles.tray}>
