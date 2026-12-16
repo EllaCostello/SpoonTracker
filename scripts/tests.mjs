@@ -1,6 +1,4 @@
-// Run with:  node --no-warnings scripts/tests.mjs
-// Checks the functions YOU write in logic/spoons.js.
-// Red = not done yet. Green = done. Work from the top down.
+
 import { TASKS } from '../data/tasks.js';
 import { COLORS } from '../theme.js';
 import { MIN_ENTRIES, spoonsUsed, spoonStatus, predictTask, forecastDay } from '../logic/spoons.js';
@@ -8,7 +6,6 @@ import { MIN_ENTRIES, spoonsUsed, spoonStatus, predictTask, forecastDay } from '
 let passed = 0;
 let failed = 0;
 
-// Runs one check. A check throws an error when something is wrong.
 function check(name, test) {
   try {
     test();
@@ -24,21 +21,19 @@ function expect(got, wanted, what) {
   if (got !== wanted) throw new Error(what + ': expected ' + wanted + ' but got ' + got);
 }
 
-// A finished entry, and a planned one (spoons is null)
 function done(date, taskId, spoons) {
   return { date: date, taskId: taskId, spoons: spoons };
 }
 function planned(date, taskId) {
   return { date: date, taskId: taskId, spoons: null };
 }
-// The starting guess of a task
+
 function guessOf(id) {
   for (const task of TASKS) {
     if (task.id === id) return task.defaultSpoons;
   }
   return -1;
 }
-// Several finished entries for one task, one per day: [3, 4] gives two entries
 function manyDone(taskId, list) {
   const entries = [];
   for (let i = 0; i < list.length; i = i + 1) {
@@ -46,7 +41,6 @@ function manyDone(taskId, list) {
   }
   return entries;
 }
-// Checks colour, border and label of spoonStatus in one go
 function expectStatus(left, bg, border, label) {
   expect(spoonStatus(left).bg, bg, 'colour for ' + left + ' left');
   expect(spoonStatus(left).border, border, 'border for ' + left + ' left');
