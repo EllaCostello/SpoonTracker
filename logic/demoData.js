@@ -1,4 +1,3 @@
-// Made-up history for the hand-in, so the app has something to learn from.
 import { dateText } from './spoons.js';
 
 const DEMO_DAYS = [
@@ -11,7 +10,6 @@ const DEMO_DAYS = [
   { ago: 1, morning: 4, evening: 4, done: [[7, 3], [20, 1], [13, 2]] },
 ];
 
-// Turns the list above into { entries, moods } in the same shape the app saves.
 export function makeDemoData() {
   const entries = [];
   const moods = [];

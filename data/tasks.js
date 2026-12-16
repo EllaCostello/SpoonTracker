@@ -1,6 +1,3 @@
-// The 20 built-in tasks the app offers. defaultSpoons is a preliminary guess:
-// The app replaces defaultspoons with the users average once enough data is collected.
-
 export const TASKS = [
     { id: 1, name: 'Brush teeth', emoji: '🪥', defaultSpoons: 1 },
     { id: 2, name: 'Get dressed', emoji: '👕', defaultSpoons: 1 },

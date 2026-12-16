@@ -66,31 +66,31 @@ export function setMood(moods, date, which, value) {
 }
 
 export function spoonsUsed(entries, date) {
-    let total = 0;
+  let total = 0;
 
-    for (const entry of entries) {
-        if (entry.date === date && entry.spoons !== null) {
-            total = total + entry.spoons
-        }
+  for (const entry of entries) {
+    if (entry.date === date && entry.spoons !== null) {
+      total = total + entry.spoons
     }
+  }
 
-    return total;
+  return total;
 }
 
 export function spoonStatus(left) {
 
-    if (left >= 3) {
-        return { bg: COLORS.green, border: COLORS.greenDark, label: 'Plenty left' } 
-    }
-    else if (left >= 1) {
-        return { bg: COLORS.yellow, border: COLORS.yellowDark, label: 'Running low' } 
-    }
-    else if (left == 0) {
-        return { bg: COLORS.red, border: COLORS.redDark, label: 'No spoons left' } 
-    }
-    else {
-        return { bg: COLORS.red, border: COLORS.redDark, label: 'Burnout zone' } 
-    }
+  if (left >= 3) {
+    return { bg: COLORS.green, border: COLORS.greenDark, label: 'Plenty left' }
+  }
+  else if (left >= 1) {
+    return { bg: COLORS.yellow, border: COLORS.yellowDark, label: 'Running low' }
+  }
+  else if (left == 0) {
+    return { bg: COLORS.red, border: COLORS.redDark, label: 'No spoons left' }
+  }
+  else {
+    return { bg: COLORS.red, border: COLORS.redDark, label: 'Burnout zone' }
+  }
 
 }
 
@@ -129,7 +129,7 @@ export function forecastDay(entries, date) {
       expected = expected + predictTask(entry.taskId, entries).spoons;
     }
   }
-  
+
   return used + expected;
 }
 

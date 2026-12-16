@@ -6,7 +6,6 @@ export function prettyDate() {
   return DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate();
 }
 
-// "Good morning", "Good afternoon" or "Good evening", depending on the hour
 export function greeting() {
   const hour = new Date().getHours();
   
