@@ -1,12 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  ScrollView,
-  Modal,
-  StyleSheet,
-} from "react-native";
+import { View, Text, Pressable, ScrollView, Modal, StyleSheet } from "react-native";
 import { StatusBar } from "expo-status-bar";
 
 import { TASKS, DAILY_SPOONS } from "./data/tasks.js";
@@ -14,23 +7,11 @@ import { COLORS } from "./theme.js";
 import { loadAll, saveAll } from "./storage.js";
 import { makeDemoData } from "./logic/demoData.js";
 import { prettyDate, greeting } from "./logic/greeting.js";
-import {
-  dateText,
-  findEntry,
-  getMood,
-  moodEmoji,
-  addTask,
-  removeTask,
-  markDone,
-  setMood,
-  spoonsUsed,
-  spoonStatus,
-  predictTask,
-  forecastDay,
-  recentDays,
-} from "./logic/spoons.js";
+import { dateText, findEntry, getMood, moodEmoji, addTask, removeTask, markDone, setMood, spoonsUsed, spoonStatus, predictTask, forecastDay, recentDays } from "./logic/spoons.js";
 import SpoonRing from "./components/SpoonRing.js";
 import TaskRow from "./components/TaskRow.js";
+import HowItLearns from "./components/HowItLearns.js";
+import { makeMlDemoData } from "./logic/mlDemoData.js"
 import CheckIn from "./components/CheckIn.js";
 
 export default function App() {
@@ -42,6 +23,7 @@ export default function App() {
   const [adding, setAdding] = useState(false);
   const [openCheckIn, setOpenCheckIn] = useState("");
   const [more, setMore] = useState(false);
+  const [learning, setLearning] = useState(false)
 
   useEffect(() => {
     async function load() {
@@ -96,6 +78,13 @@ export default function App() {
     setEntries(demo.entries);
     setMoods(demo.moods);
   }
+
+  function loadMlDemo() {
+    const demo = makeMlDemoData();
+    setEntries(demo.entries);
+    setMoods(demo.moods);
+  }
+
   function deleteAll() {
     setEntries([]);
     setMoods([]);
@@ -270,6 +259,15 @@ export default function App() {
           <Text style={styles.moreText}>Recent days and data</Text>
           <Text style={styles.moreArrow}>›</Text>
         </Pressable>
+        <Pressable 
+          onPress={() => setLearning(true)}
+          accessibilityRole="button"
+          accessibilityLabel="How it learns"
+          style={styles.moreButton}
+        >
+          <Text style={styles.moreText}>How it learns</Text>
+          <Text style={styles.moreArrow}>›</Text>
+        </Pressable>
         <Text style={styles.footer}>
           Spoon Tracker is a planning aid, not medical advice.
         </Text>
@@ -381,6 +379,18 @@ export default function App() {
                 </Text>
               </Pressable>
               <Pressable
+                onPress={() => tapTwice("mldemo", loadMlDemo)}
+                accessibilityRole="button"
+                style={styles.button}
+              >
+                <Text style={styles.buttonText}>
+                  {sure === "mldemo"
+                    ? "Tap again to replace everything with ML demo data"
+                    : "Load ML demo date (40 days)"
+                  }
+                </Text>
+              </Pressable>
+              <Pressable
                 onPress={() => tapTwice("delete", deleteAll)}
                 accessibilityRole="button"
                 style={styles.button}
@@ -393,6 +403,28 @@ export default function App() {
               </Pressable>
             </View>
           </ScrollView>
+        </View>
+      </Modal>
+      <Modal
+        visible={learning}
+        animationType="slide"
+        onRequestClose={() => setLearning(false)}
+      >
+        <View style={styles.app}>
+          <View style={styles.popupTop}>
+            
+            <Text style={styles.title}>How it learns</Text>
+            <Pressable
+              onPress={() => setLearning(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Done with how it learns"
+              style={styles.doneButton}
+            >
+              <Text style={styles.doneText}>Done</Text>
+            </Pressable>
+            
+          </View>
+          <HowItLearns entries={entries} moods={moods} />
         </View>
       </Modal>
     </View>
